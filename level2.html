@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>SDGs性別平權-情境題</title>
+
+<style>
+body {
+    margin:0;
+    overflow:hidden;
+    font-family:"Comic Sans MS", Arial;
+}
+
+/* 🎡 遊樂園背景（重點升級） */
+#game {
+    width:100vw;
+    height:100vh;
+    position:relative;
+    overflow:hidden;
+
+    background: linear-gradient(to bottom,
+        #87CEFA 0%,
+        #b3e5fc 40%,
+        #ffe082 40%,
+        #a5d6a7 100%
+    );
+}
+
+/* ☀️ 太陽 */
+#sun {
+    position:absolute;
+    top:50px;
+    right:60px;
+    width:90px;
+    height:90px;
+    background:#fff176;
+    border-radius:50%;
+    box-shadow:0 0 40px rgba(255,255,150,0.8);
+}
+
+/* ☁️ 雲 */
+.cloud {
+    position:absolute;
+    font-size:50px;
+    opacity:0.85;
+}
+.cloud1 { top:80px; animation:move1 40s infinite alternate; }
+.cloud2 { top:140px; font-size:40px; animation:move2 55s infinite alternate; }
+
+@keyframes move1 { from{left:-100px;} to{left:100vw;} }
+@keyframes move2 { from{left:30vw;} to{left:90vw;} }
+
+/* 🎡 遊樂設施 */
+.ride {
+    position:absolute;
+    font-size:70px;
+    opacity:0.9;
+}
+.ride2 {
+    position:absolute;
+    font-size:60px;
+}
+.ride3 {
+    position:absolute;
+    font-size:65px;
+}
+
+/* 🌸 花朵 */
+.flower {
+    position:absolute;
+    font-size:28px;
+}
+
+/* 🧠 標題 / 分數 */
+#title {
+    position:absolute;
+    top:10px;
+    left:20px;
+    font-size:28px;
+    font-weight:bold;
+    color:#333;
+}
+#score {
+    position:absolute;
+    top:10px;
+    right:20px;
+    font-size:20px;
+}
+
+/* 🧠 題目 */
+#questionBox {
+    position:absolute;
+    top:18%;
+    left:50%;
+    transform:translateX(-50%);
+    text-align:center;
+    font-weight:bold;
+}
+
+/* 🟨 拖拉區 */
+#area {
+    position:absolute;
+    bottom:18%;
+    width:100%;
+    display:flex;
+    justify-content:space-around;
+}
+
+/* 框 */
+.dropzone {
+    width:220px;
+    height:180px;
+    background:#fff8e1;
+    border:3px dashed #999;
+    border-radius:15px;
+    text-align:center;
+    padding-top:10px;
+    font-weight:bold;
+    box-shadow:0 5px 10px rgba(0,0,0,0.1);
+}
+
+/* 拖曳物 */
+.draggable {
+    padding:8px;
+    margin:8px;
+    background:#ffe0b2;
+    border-radius:8px;
+    cursor:grab;
+    display:inline-block;
+}
+
+/* 🎯 結果 */
+#result {
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;
+    display:none;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+}
+button {
+    padding:10px 20px;
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+<div id="title">SDGs性別平權-情境題</div>
+<div id="score">答對: 0 / 6</div>
+
+<div id="sun"></div>
+
+<!-- ☁️ -->
+<div class="cloud cloud1">☁️</div>
+<div class="cloud cloud2">☁️</div>
+
+<!-- 🎡 遊樂園 -->
+<div class="ride" style="top:55%; left:75%">🎡</div>
+<div class="ride2" style="top:60%; left:10%">🎠</div>
+<div class="ride3" style="top:50%; left:40%">🎢</div>
+
+<!-- 🎈氣球 -->
+<div style="position:absolute; top:20%; left:20%; font-size:30px;">🎈</div>
+<div style="position:absolute; top:25%; left:70%; font-size:30px;">🎈</div>
+
+<!-- 🌸 隨機花 -->
+<div id="flowers"></div>
+
+<!-- 題目 -->
+<div id="questionBox"></div>
+
+<!-- 拖拉區 -->
+<div id="area">
+    <div class="dropzone" id="good">✔ 性別平等</div>
+    <div class="dropzone" id="bad">✘ 性別不平等</div>
+</div>
+
+<!-- 結果 -->
+<div id="result"></div>
+
+</div>
+
+<script>
+const tasks=[
+{t:"女生不能當工程師",a:"bad"},
+{t:"男女都有同樣權利",a:"good"},
+{t:"男生不能哭",a:"bad"},
+{t:"女生可以當醫生",a:"good"},
+{t:"家事只給女生做",a:"bad"},
+{t:"尊重每個人選擇",a:"good"}
+];
+
+let score=0;
+let current=0;
+
+/* 🌸 花 */
+const flowers=["🌸","🌼","🌺"];
+const fBox=document.getElementById("flowers");
+
+for(let i=0;i<3;i++){
+    const f=document.createElement("div");
+    f.className="flower";
+    f.innerText=flowers[Math.floor(Math.random()*3)];
+    f.style.left=Math.random()*80+"vw";
+    f.style.top=(60+Math.random()*30)+"vh";
+    fBox.appendChild(f);
+}
+
+/* 題目 */
+const qBox=document.getElementById("questionBox");
+
+function show(){
+    if(current>=tasks.length){
+        end();
+        return;
+    }
+
+    qBox.innerHTML="";
+    const t=tasks[current];
+
+    const d=document.createElement("div");
+    d.className="draggable";
+    d.innerText=t.t;
+    d.draggable=true;
+
+    d.ondragstart=e=>{
+        e.dataTransfer.setData("text",t.a);
+    };
+
+    qBox.appendChild(d);
+}
+
+/* 拖拉 */
+document.querySelectorAll(".dropzone").forEach(z=>{
+    z.ondragover=e=>e.preventDefault();
+
+    z.ondrop=e=>{
+        const data=e.dataTransfer.getData("text");
+
+        if(z.id===data) score++;
+
+        current++;
+        document.getElementById("score").innerText=`答對: ${score} / 6`;
+
+        show();
+    };
+});
+
+function end(){
+    document.getElementById("area").style.display="none";
+    document.getElementById("questionBox").style.display="none";
+
+    let lv="再加油";
+    if(score>=5) lv="平權達人";
+    else if(score>=3) lv="進步中";
+
+    const r=document.getElementById("result");
+    r.style.display="block";
+
+    if(lv==="平權達人"){
+        r.innerHTML=`<h2>${lv}</h2>
+        <button onclick="location.href='certificate.html'">下載證書</button>`;
+    }else{
+        r.innerHTML=`<h2>${lv}</h2>
+        <button onclick="location.reload()">再次挑戰</button>`;
+    }
+}
+
+show();
+</script>
+
+</body>
+</html>
